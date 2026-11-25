@@ -1,7 +1,6 @@
+using BankOfChocboy.Application.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using BankOfChocboy.Application.DTOs;
-using BankOfChocboy.Infrastructure.Repositories;
 
 namespace BankOfChocboy.Controllers
 {
@@ -9,11 +8,11 @@ namespace BankOfChocboy.Controllers
     [ApiController]
     [AllowAnonymous]
     [ServiceFilter(typeof(Filters.InterbankApiKeyFilter))]
-    public class AccountLookupController : ControllerBase
+    public class InterbankAccountLookupController : ControllerBase
     {
         private readonly IAccountRepository _accountRepository;
 
-        public AccountLookupController(IAccountRepository accountRepository)
+        public InterbankAccountLookupController(IAccountRepository accountRepository)
         {
             _accountRepository = accountRepository;
         }

@@ -1,6 +1,6 @@
 using BankOfChocboy.Application.DTOs;
 using Dapper;
-using MySqlConnector;
+using Microsoft.Data.SqlClient;
 
 namespace BankOfChocboy.Infrastructure.Repositories
 {
@@ -12,9 +12,10 @@ namespace BankOfChocboy.Infrastructure.Repositories
         {
             _connectionFactory = connectionFactory;
         }
+
         public async Task<AirtimeVendResult> RecordAsync(AirtimeVendRequestDto request)
         {
-            var connection = _connectionFactory.CreateConnection();
+            using var connection = _connectionFactory.CreateConnection();
 
             try
             {
@@ -27,7 +28,7 @@ namespace BankOfChocboy.Infrastructure.Repositories
 
                 return AirtimeVendResult.Recorded;
             }
-            catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
+            catch (SqlException ex) when (ex.Number is 2627 or 2601)
             {
                 
                 return AirtimeVendResult.Duplicate;

@@ -1,7 +1,7 @@
 using Dapper;
 using System.Data;
 
-namespace  BankOfChocboy.Infrastructure.Repositories
+namespace BankOfChocboy.Infrastructure.Repositories
 {
     public class InterbankTransferRepository : IInterbankTransferRepository
     {
@@ -12,7 +12,6 @@ namespace  BankOfChocboy.Infrastructure.Repositories
             _connectionFactory = connectionFactory;
         }
 
-        
         public async Task<bool> DebitAndRecordPendingAsync(
             string senderAccountNumber, string recipientAccountNumber,
             string recipientBankCode, decimal amount, string reference)
@@ -74,8 +73,6 @@ namespace  BankOfChocboy.Infrastructure.Repositories
                 new { Reference = reference });
         }
 
-        // Returns the money and marks the row Failed. Only works while the row is still Pending,
-        // so calling it twice can never refund twice.
         public async Task<bool> RefundAndMarkFailedAsync(string reference)
         {
             using var connection = _connectionFactory.CreateConnection();
@@ -86,9 +83,8 @@ namespace  BankOfChocboy.Infrastructure.Repositories
             {
                 var pending = await connection.QuerySingleOrDefaultAsync<PendingRow>(
                     @"SELECT SenderAccountNumber, Amount
-                      FROM Transactions
-                      WHERE Reference = @Reference AND Status = 'Pending'
-                      FOR UPDATE;",
+                      FROM Transactions WITH (UPDLOCK, ROWLOCK)
+                      WHERE Reference = @Reference AND Status = 'Pending';",
                     new { Reference = reference },
                     transaction);
 

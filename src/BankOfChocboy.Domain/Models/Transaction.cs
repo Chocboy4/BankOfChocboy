@@ -7,7 +7,6 @@ namespace BankOfChocboy.Domain.Models
 
         public string Reference { get; set; } = string.Empty;
 
-        // The account whose history contains this entry.
         public string AccountNumber { get; set; } = string.Empty;
 
         public string SenderAccountNumber { get; set; } = string.Empty;

@@ -120,12 +120,11 @@ namespace  BankOfChocboy.Infrastructure.Repositories
                         AccountHolderName,
                         Balance,
                         IsFrozen
-                    FROM Accounts
-                    WHERE AccountNumber = @AccountNumber
-                    FOR UPDATE;
+                    FROM Accounts WITH (UPDLOCK, ROWLOCK)
+                    WHERE AccountNumber = @AccountNumber;
                     """;
 
-                // Lock accounts in a consistent order to reduce deadlocks.
+               
                 string firstAccountNumber =
                     string.CompareOrdinal(
                         senderAccountNumber,
@@ -160,14 +159,13 @@ namespace  BankOfChocboy.Infrastructure.Repositories
                     ? firstAccount
                     : secondAccount;
 
-                // The sender row is locked now, so these checks cannot go stale.
                 if (sender.IsFrozen || sender.Balance < amount)
                 {
                     transaction.Rollback();
                     return false;
                 }
 
-                // 1. Debit the sender.
+               
                 const string debitSql = """
                     UPDATE Accounts
                     SET Balance = Balance - @Amount
@@ -191,7 +189,7 @@ namespace  BankOfChocboy.Infrastructure.Repositories
                     return false;
                 }
 
-                // 2. Credit the recipient. A frozen account can still receive.
+     
                 const string creditSql = """
                     UPDATE Accounts
                     SET Balance = Balance + @Amount
@@ -213,7 +211,6 @@ namespace  BankOfChocboy.Infrastructure.Repositories
                     return false;
                 }
 
-                // 3. Record one transaction for the whole transfer.
                 const string insertTransactionSql = """
                     INSERT INTO Transactions
                     (
@@ -251,7 +248,6 @@ namespace  BankOfChocboy.Infrastructure.Repositories
                     },
                     transaction);
 
-                // 4. Commit everything together.
                 transaction.Commit();
 
                 return true;
@@ -264,7 +260,7 @@ namespace  BankOfChocboy.Infrastructure.Repositories
                 }
                 catch
                 {
-                    // Preserve the original exception.
+                   
                 }
 
                 throw;
@@ -291,8 +287,7 @@ namespace  BankOfChocboy.Infrastructure.Repositories
             return rowsAffected == 1;
         }
 
-        // Removes money only if the funds are there and the account is not frozen,
-        // all in the same statement.
+        
         public async Task<bool> DebitAsync(string accountNumber, decimal amount)
         {
             if (amount <= 0) return false;
@@ -337,7 +332,7 @@ namespace  BankOfChocboy.Infrastructure.Repositories
             return rowsAffected > 0;
         }
 
-        // Adds the money and records the deposit in one database transaction.
+        
 public async Task<bool> DepositAsync(
     string accountNumber,
     decimal amount,

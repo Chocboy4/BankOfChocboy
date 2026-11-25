@@ -23,6 +23,7 @@ public static class InfrastructureDependencyInjection
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
         services.AddScoped<IInterbankTransferRepository, InterbankTransferRepository>();
         services.AddScoped<IIncomingTransferRepository, IncomingTransferRepository>();
+        services.AddScoped<IDataVendRepository, DataVendRepository>();
 
         services.AddScoped<IPasswordService, PasswordService>();
         services.AddScoped<AdminSeeder>();

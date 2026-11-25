@@ -1,16 +1,14 @@
 using BankOfChocboy.Application.DTOs;
 using BankOfChocboy.Application.Helpers;
-using BankOfChocboy.Infrastructure.Repositories;
+using BankOfChocboy.Filters;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BankOfChocboy.Controllers
 {
     [Route("api/[controller]")]
-    [ApiController]
     [AllowAnonymous]
-    [ServiceFilter(typeof(Filters.InterbankApiKeyFilter))]
+    [ServiceFilter(typeof(InterbankApiKeyFilter))]
     public class AirtimeVendController : ControllerBase
     {
         private static readonly HashSet<string> KnownBanks =
@@ -26,6 +24,11 @@ namespace BankOfChocboy.Controllers
         [HttpPost]
         public async Task<IActionResult> Vend([FromBody] AirtimeVendRequestDto request)
         {
+            if (request == null)
+            {
+                return BadRequest(new { status = "Failed", message = "Request body is required." });
+            }
+
             request.Reference = request.Reference?.Trim() ?? string.Empty;
             request.RequesterBankCode = request.RequesterBankCode?.Trim() ?? string.Empty;
 
@@ -49,17 +52,14 @@ namespace BankOfChocboy.Controllers
 
             if (!NetworkCatalog.IsSupported(network))
             {
-                return BadRequest(new
-                {
-                    status = "Failed",
-                    message = "Invalid network."
-                });
+                return BadRequest(new { status = "Failed", message = "Invalid network." });
             }
 
             if (!PhoneNumberHelper.TryNormalize(request.PhoneNumber, out var phoneNumber))
             {
                 return BadRequest(new { status = "Failed", message = "Invalid phone number." });
             }
+
             request.PhoneNumber = phoneNumber;
             request.Network = network;
 
@@ -67,8 +67,18 @@ namespace BankOfChocboy.Controllers
 
             return result switch
             {
-                AirtimeVendResult.Recorded => Ok(new { status = "Success", message = "Airtime vend request recorded successfully." }),
-                _ => Ok(new { status = "Successful", message = "Airtime already processed.", reference = request.Reference })
+                AirtimeVendResult.Recorded => Ok(new
+                {
+                    status = "Successful",
+                    message = "Airtime vend request recorded successfully.",
+                    reference = request.Reference
+                }),
+                _ => Ok(new
+                {
+                    status = "Successful",
+                    message = "Airtime already processed.",
+                    reference = request.Reference
+                })
             };
         }
     }

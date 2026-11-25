@@ -68,7 +68,7 @@ namespace  BankOfChocboy.Controllers
             var audience = jwtSection["Audience"]
                 ?? throw new InvalidOperationException("JWT audience is not configured.");
 
-            // Shorter lifetime than customers, since admin tokens are more powerful.
+
             var expiryMinutes = 15;
 
             var claims = new[]

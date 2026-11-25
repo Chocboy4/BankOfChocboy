@@ -1,11 +1,11 @@
 using BankOfChocboy.Infrastructure.Repositories;
 using Dapper;
-using MySqlConnector;
+using Microsoft.Data.SqlClient;
 using System.Data;
 using BankOfChocboy.Application.DTOs;
 using static BankOfChocboy.Application.Interfaces.IIncomingTransferRepository;
 
-namespace  BankOfChocboy.Infrastructure.Repositories
+namespace BankOfChocboy.Infrastructure.Repositories
 {
     public class IncomingTransferRepository : IIncomingTransferRepository
     {
@@ -24,7 +24,6 @@ namespace  BankOfChocboy.Infrastructure.Repositories
 
             try
             {
-                // 1. Record the reference. A repeat of the same reference hits the UNIQUE key.
                 try
                 {
                     await connection.ExecuteAsync(
@@ -34,13 +33,12 @@ namespace  BankOfChocboy.Infrastructure.Repositories
                           (@Reference, @SenderBankCode, @SenderAccountNumber, @RecipientAccountNumber, @Amount);",
                         request, transaction);
                 }
-                catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
+                catch (SqlException ex) when (ex.Number is 2627 or 2601)
                 {
                     transaction.Rollback();
                     return IncomingResult.Duplicate;
                 }
 
-                // 2. Credit the recipient. A frozen account can still receive.
                 var credited = await connection.ExecuteAsync(
                     @"UPDATE Accounts SET Balance = Balance + @Amount
                       WHERE AccountNumber = @RecipientAccountNumber;",
@@ -52,7 +50,6 @@ namespace  BankOfChocboy.Infrastructure.Repositories
                     return IncomingResult.AccountNotFound;
                 }
 
-                // 3. Show it in the recipient's history.
                 await connection.ExecuteAsync(
                     @"INSERT INTO Transactions
                       (Reference, SenderAccountNumber, RecipientAccountNumber, Amount,

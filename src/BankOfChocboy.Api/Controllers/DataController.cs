@@ -3,6 +3,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using BankOfChocboy.Application.DTOs;
+using BankOfChocboy.Application.DTOs;
+using BankOfChocboy.Application.Interfaces;
+using BankOfChocboy.Application.Services;
 
 namespace  BankOfChocboy.Controllers
 {
@@ -50,6 +53,66 @@ namespace  BankOfChocboy.Controllers
 
 
             return Ok(response);
+        }
+
+        [AllowAnonymous]
+        [ServiceFilter(typeof(BankOfChocboy.Filters.InterbankApiKeyFilter))]
+        [HttpPost("Vend")]
+        public async Task<IActionResult> Vend(
+    [FromBody] DataVendRequestDto request,
+    [FromServices] IDataVendRepository repository)
+        {
+            if (request == null ||
+                string.IsNullOrWhiteSpace(request.Reference) ||
+                string.IsNullOrWhiteSpace(request.PhoneNumber) ||
+                string.IsNullOrWhiteSpace(request.PlanCode) ||
+                !string.Equals(
+                    request.RequesterBankCode,
+                    "TatumBank",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest(new
+                {
+                    status = "Failed",
+                    message = "Invalid data vending request."
+                });
+            }
+
+            var planCode = request.PlanCode.Trim().ToUpperInvariant();
+
+            if (!DataPlanCatalog.TryGet(planCode, out var plan) ||
+                !string.Equals(
+                    plan.Network,
+                    request.Network?.Trim(),
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest(new
+                {
+                    status = "Failed",
+                    message = "Invalid data plan for this network."
+                });
+            }
+
+            request.PlanCode = planCode;
+            request.Network = plan.Network;
+
+            var recorded = await repository.RecordAsync(request);
+
+            if (!recorded)
+            {
+                return Conflict(new
+                {
+                    status = "Failed",
+                    message = "This reference has already been processed."
+                });
+            }
+
+            return Accepted(new
+            {
+                status = "Pending",
+                reference = request.Reference,
+                message = "Data vending request recorded and awaiting fulfilment."
+            });
         }
     }
 }

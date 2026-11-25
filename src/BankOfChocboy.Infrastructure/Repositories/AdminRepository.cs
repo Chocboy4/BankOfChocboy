@@ -1,7 +1,7 @@
 using Dapper;
 using BankOfChocboy.Application.DTOs;
 
-namespace  BankOfChocboy.Infrastructure.Repositories
+namespace BankOfChocboy.Infrastructure.Repositories
 {
     public class AdminRepository : IAdminRepository
     {
@@ -39,7 +39,7 @@ namespace  BankOfChocboy.Infrastructure.Repositories
                 @"SELECT AccountNumber, AccountHolderName, Balance, IsFrozen
                   FROM Accounts " + where + @"
                   ORDER BY AccountNumber
-                  LIMIT @PageSize OFFSET @Offset;", parameters);
+                  OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;", parameters);
 
             return new PagedResult<AdminAccountDto>
             {
@@ -106,7 +106,7 @@ namespace  BankOfChocboy.Infrastructure.Repositories
                          TransactionCategory, Status, Description, PhoneNumber, Network, DataPlan, CreatedAt
                   FROM Transactions " + where + @"
                   ORDER BY CreatedAt DESC, Id DESC
-                  LIMIT @PageSize OFFSET @Offset;", parameters);
+                  OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;", parameters);
 
             return new PagedResult<AdminTransactionDto>
             {

@@ -30,12 +30,13 @@ namespace  BankOfChocboy.Infrastructure.Repositories
 
             try
             {
-                // Debit only if the account has sufficient funds.
+                
                 const string debitSql = @"
                     UPDATE Accounts
                     SET Balance = Balance - @Amount
                     WHERE AccountNumber = @AccountNumber
-                      AND Balance >= @Amount;";
+                      AND Balance >= @Amount;
+                      AND IsFrozen = 0;";
 
                 var rowsAffected = await connection.ExecuteAsync(
                     debitSql,

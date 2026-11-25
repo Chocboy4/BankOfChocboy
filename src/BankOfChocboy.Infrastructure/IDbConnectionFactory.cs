@@ -1,9 +1,9 @@
-using MySqlConnector;
+using Microsoft.Data.SqlClient;
 
 namespace  BankOfChocboy.Infrastructure
 {
     public interface IDbConnectionFactory
     {
-        MySqlConnection CreateConnection();
+        SqlConnection CreateConnection();
     }
 }

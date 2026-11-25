@@ -110,7 +110,7 @@ namespace BankOfChocboy.Application.Services
                 return response;
             }
 
-            // An empty bank code, or our own code, means a transfer inside TatumBank.
+            
             var bankCode = request.RecipientBankCode?.Trim();
             var isInterbank = !string.IsNullOrEmpty(bankCode) &&
                               !string.Equals(bankCode, OwnBankCode, StringComparison.OrdinalIgnoreCase);
@@ -120,7 +120,7 @@ namespace BankOfChocboy.Application.Services
                 return await TransferInterbankAsync(sender, request, bankCode!, response);
             }
 
-            // ---------- Transfer inside TatumBank ----------
+           
 
             if (SenderAccountNumber == request.RecipientAccountNumber)
             {
@@ -206,7 +206,7 @@ namespace BankOfChocboy.Application.Services
             return await _accountRepository.WithdrawAsync(accountNumber, amount, reference);
         }
 
-        // ---------- Transfer to another bank ----------
+        
 
         private async Task<TransferResponseDto> TransferInterbankAsync(
             Account sender,
@@ -247,7 +247,7 @@ namespace BankOfChocboy.Application.Services
             var reference = $"TRF-{Guid.NewGuid():N}";
             response.Reference = reference;
 
-            // Step 1: take the money and record the transfer as Pending, in one database transaction.
+            
             var held = await _interbankRepository.DebitAndRecordPendingAsync(
                 sender.AccountNumber,
                 request.RecipientAccountNumber,
@@ -271,7 +271,7 @@ namespace BankOfChocboy.Application.Services
                 Amount = request.Amount
             });
 
-            // Step 3: settle according to what TatumBank answered.
+            
             switch (result.Outcome)
             {
                 case InterbankOutcome.Accepted:
@@ -281,7 +281,7 @@ namespace BankOfChocboy.Application.Services
                     }
                     catch (Exception ex)
                     {
-                        // TatumBank already credited. The row stays Pending until it is reconciled.
+                        
                         _logger.LogError(ex,
                             "TatumBank accepted {Reference} but marking it Successful failed.", reference);
                     }
@@ -304,7 +304,7 @@ namespace BankOfChocboy.Application.Services
                     return response;
 
                 default:
-                    // Unknown outcome: do NOT refund and do NOT retry. The row stays Pending.
+                    
                     _logger.LogWarning(
                         "Transfer {Reference} is Pending: the outcome at TatumBank is unknown.", reference);
 

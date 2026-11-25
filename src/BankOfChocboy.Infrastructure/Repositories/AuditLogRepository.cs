@@ -1,15 +1,17 @@
 using Dapper;
 using BankOfChocboy.Application.DTOs;
 
-namespace  BankOfChocboy.Infrastructure.Repositories
+namespace BankOfChocboy.Infrastructure.Repositories
 {
     public class AuditLogRepository : IAuditLogRepository
     {
         private readonly IDbConnectionFactory _dbConnectionFactory;
+
         public AuditLogRepository(IDbConnectionFactory dbConnectionFactory)
         {
             _dbConnectionFactory = dbConnectionFactory;
         }
+
         public async Task AddAsync(int? adminId, string adminName, string action, string? targetType, string? targetId, string? details, DateTime createdAtUtc)
         {
             using var connection = _dbConnectionFactory.CreateConnection();
@@ -33,12 +35,14 @@ namespace  BankOfChocboy.Infrastructure.Repositories
         public async Task<PagedResult<AuditLogDto>> SearchAsync(AuditLogFilterDto filter)
         {
             using var connection = _dbConnectionFactory.CreateConnection();
+
             const string where = @"
                 WHERE (@AdminPattern IS NULL OR AdminName LIKE @AdminPattern)
                   AND (@Action IS NULL OR Action = @Action)
                   AND (@TargetId IS NULL OR TargetId = @TargetId)
                   AND (@StartDate IS NULL OR CreatedAt >= @StartDate)
                   AND (@EndDateExclusive IS NULL OR CreatedAt < @EndDateExclusive)";
+
             var parameters = new
             {
                 AdminPattern = string.IsNullOrWhiteSpace(filter.AdminName) ? null : $"%{filter.AdminName.Trim()}%",
@@ -57,7 +61,7 @@ namespace  BankOfChocboy.Infrastructure.Repositories
                 @"SELECT Id, AdminId, AdminName, Action, TargetType, TargetId, Details, CreatedAt
                   FROM AdminAuditLogs " + where + @"
                   ORDER BY CreatedAt DESC, Id DESC
-                  LIMIT @PageSize OFFSET @Offset;", parameters);
+                  OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;", parameters);
 
             return new PagedResult<AuditLogDto>
             {
@@ -66,7 +70,6 @@ namespace  BankOfChocboy.Infrastructure.Repositories
                 TotalCount = total,
                 Items = items.ToList()
             };
-
         }
     }
 }

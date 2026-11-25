@@ -47,7 +47,7 @@ namespace BankOfChocboy.Application.DTOs
 
     public class AdminAccountFilterDto
     {
-        public string? Search { get; set; }          // matches account number or holder name
+        public string? Search { get; set; }         
         public bool? IsFrozen { get; set; }
         public decimal? MinBalance { get; set; }
         public decimal? MaxBalance { get; set; }
@@ -57,9 +57,9 @@ namespace BankOfChocboy.Application.DTOs
 
     public class AdminTransactionFilterDto
     {
-        public string? AccountNumber { get; set; }   // sender OR recipient
+        public string? AccountNumber { get; set; } 
         public string? Reference { get; set; }
-        public string? Category { get; set; }        // Transfer | Airtime | Data
+        public string? Category { get; set; }        
         public string? Status { get; set; }
         public decimal? MinAmount { get; set; }
         public decimal? MaxAmount { get; set; }

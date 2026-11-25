@@ -33,7 +33,7 @@ namespace BankOfChocboy.Application.Services
                 {
                     throw new ArgumentException("Transaction type must be either 'Credit' or 'Debit'.");
                 }
-                filter.TransactionType = char.ToUpperInvariant(type[0]) + type.Substring(1); // Capitalize the first letter
+                filter.TransactionType = char.ToUpperInvariant(type[0]) + type.Substring(1); 
             }
 
             return await _transactionRepository.FilterAsync(accountNumber, filter);

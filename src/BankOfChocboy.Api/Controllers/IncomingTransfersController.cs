@@ -43,7 +43,7 @@ namespace BankOfChocboy.Controllers
                 return BadRequest(new { status = "Failed", message = "A field is too long." });
             }
 
-            // The sending bank enforces its own minimum. The receiver only rejects nonsense.
+           
             if (request.Amount <= 0)
             {
                 return BadRequest(new { status = "Failed", message = "Amount must be greater than zero." });

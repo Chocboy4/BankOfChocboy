@@ -1,19 +1,21 @@
-using MySqlConnector;
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Configuration;
 
-namespace  BankOfChocboy.Infrastructure
+namespace BankOfChocboy.Infrastructure
 {
     public class DbConnectionFactory : IDbConnectionFactory
     {
         private readonly string _connectionString;
 
-        public DbConnectionFactory(IConfiguration connectionString)
+        public DbConnectionFactory(IConfiguration configuration)
         {
-            _connectionString = connectionString.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+            _connectionString = configuration.GetConnectionString("DefaultConnection")
+                ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
         }
 
-        public MySqlConnection CreateConnection()
+        public SqlConnection CreateConnection()
         {
-            return new MySqlConnection(_connectionString);
+            return new SqlConnection(_connectionString);
         }
     }
 }

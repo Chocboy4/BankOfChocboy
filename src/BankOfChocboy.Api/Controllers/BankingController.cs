@@ -153,23 +153,23 @@ namespace  BankOfChocboy.Controllers
             }
         }
 
-        [HttpGet("Transactions")]
-        public async Task<ActionResult<List<TransactionHistoryDto>>>
-            GetTransactionHistoryAsync()
-        {
-            var accountNumber =
-                User.FindFirstValue(ClaimTypes.NameIdentifier);
+        //[HttpGet("Transactions")]
+        //public async Task<ActionResult<List<TransactionHistoryDto>>>
+        //    GetTransactionHistoryAsync()
+        //{
+        //    var accountNumber =
+        //        User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-            if (string.IsNullOrWhiteSpace(accountNumber))
-            {
-                return Unauthorized(
-                    "Unable to identify the authenticated account.");
-            }
+        //    if (string.IsNullOrWhiteSpace(accountNumber))
+        //    {
+        //        return Unauthorized(
+        //            "Unable to identify the authenticated account.");
+        //    }
 
-            var transactions = await _transactionService
-                .GetTransactionHistoryAsync(accountNumber);
+        //    var transactions = await _transactionService
+        //        .GetTransactionHistoryAsync(accountNumber);
 
-            return Ok(transactions);
-        }
+        //    return Ok(transactions);
+        //}
     }
 }

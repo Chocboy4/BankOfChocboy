@@ -5,6 +5,8 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using System.Text;
 using BankOfChocboy.Infrastructure;
+using System.Threading.RateLimiting;
+using System.Security.Claims;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,7 +15,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 
-// Swagger with the "Authorize" button for Bearer tokens
+// Swagger with the Authorize button for Bearer tokens
 builder.Services.AddSwaggerGen(options =>
 {
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
@@ -39,7 +41,7 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
-// JWT authentication
+
 var jwt = builder.Configuration.GetSection("Jwt");
 
 builder.Services
@@ -67,6 +69,24 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddScoped<InterbankApiKeyFilter>();
 
 
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy("lookup", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            // One bucket per logged-in account, falling back to the caller's IP
+            partitionKey: httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                          ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                          ?? "anonymous",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,                    // 10 lookups...
+                Window = TimeSpan.FromMinutes(1),    // ...per minute
+                QueueLimit = 0                       // reject extras immediately
+            }));
+});
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
@@ -85,6 +105,7 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
 
