@@ -11,10 +11,12 @@ namespace BankOfChocboy.Controllers
     public class InterbankAccountLookupController : ControllerBase
     {
         private readonly IAccountRepository _accountRepository;
+        private readonly ITatumBankClient _tatumBankClient;
 
-        public InterbankAccountLookupController(IAccountRepository accountRepository)
+        public InterbankAccountLookupController(IAccountRepository accountRepository, ITatumBankClient tatumBankClient)
         {
             _accountRepository = accountRepository;
+            _tatumBankClient = tatumBankClient;
         }
 
         [HttpGet("{accountNumber}")]
@@ -32,6 +34,28 @@ namespace BankOfChocboy.Controllers
                 AccountHolderName = account.AccountHolderName,
                 AccountNumber = account.AccountNumber
             });
+        }
+
+        [HttpGet("/interbank/lookup/{accountNumber}")]
+        public async Task<IActionResult> InterBankLookUp(string accountNumber)
+        {
+            if(string.IsNullOrEmpty(accountNumber))
+            {
+                return BadRequest(new { status = "Failed", message = "Account number is required." });
+            }
+
+            var response = await _tatumBankClient.LookupAccountAsync(accountNumber.Trim());
+
+            return response.Outcome switch
+            {
+                AccountLookupOutcome.Found => Ok(new
+                {
+                    accountNumber = accountNumber.Trim(),
+                    accountHolderName = response.AccountHolderName
+                }),
+                AccountLookupOutcome.NotFound => NotFound(new { message = "Account not found at TatumBank." }),
+                _ => StatusCode(503, new { message = "TatumBank is unavailable. Try again later." })
+            };
         }
     }
 }

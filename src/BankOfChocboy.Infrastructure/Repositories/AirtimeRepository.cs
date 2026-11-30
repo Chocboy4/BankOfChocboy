@@ -30,12 +30,11 @@ namespace  BankOfChocboy.Infrastructure.Repositories
 
             try
             {
-                
                 const string debitSql = @"
                     UPDATE Accounts
                     SET Balance = Balance - @Amount
                     WHERE AccountNumber = @AccountNumber
-                      AND Balance >= @Amount;
+                      AND Balance >= @Amount
                       AND IsFrozen = 0;";
 
                 var rowsAffected = await connection.ExecuteAsync(
@@ -91,6 +90,14 @@ namespace  BankOfChocboy.Infrastructure.Repositories
                         Network = network
                     },
                     transaction);
+
+                await connection.ExecuteAsync(
+    @"INSERT INTO AirtimeVends
+      (Reference, RequesterBankCode, PhoneNumber, Network, Amount, SettlementStatus)
+      VALUES
+      (@Reference, 'BankOfChocboy', @PhoneNumber, @Network, @Amount, 'NotApplicable');",
+    new { Reference = reference, PhoneNumber = phoneNumber, Network = network, Amount = amount },
+    transaction);
 
                 transaction.Commit();
 
